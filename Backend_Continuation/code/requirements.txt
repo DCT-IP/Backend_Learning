@@ -10,3 +10,5 @@ PyJWT
 python-multipart
 pytest
 httpx
+uvicorn[standard]
+websockets
