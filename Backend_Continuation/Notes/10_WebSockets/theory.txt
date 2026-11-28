@@ -1,0 +1,305 @@
+1. WHAT ARE WEBSOCKETS?
+WebSockets are a communication protocol that enables persistent, bidirectional communication between a client and a server over a single connection.
+Unlike HTTP, where the client generally initiates every request, WebSockets allow both the client and server to send messages independently after establishing a connection.
+
+Common applications:
+- Chat applications
+- Multiplayer games
+- Live dashboards
+- Real-time notifications
+- Collaborative applications
+
+2. WHY DO WE NEED WEBSOCKETS?
+CURRENT HTTP APPROACH:
+Client -> API -> Server
+Client <- API <- Server
+- Client sends a request.
+- Server processes the request and returns a response.
+- Every new interaction generally requires another HTTP request.
+
+PROBLEM:
+What happens when the server needs to continuously send updates to the client?
+One solution is POLLING.
+Client -> API: Any new updates?
+Client <- API: No updates.
+Client -> API: Any new updates?
+Client <- API: New update available.
+Disadvantages:
+- Repeated requests generate unnecessary network traffic.
+- Server processes requests even when there are no updates.
+- Updates may be delayed until the next polling request.
+
+WEBSOCKET APPROACH:
+
+Client <==========> Server
+         Persistent
+         Connection
+
+- Client establishes a connection.
+- Server accepts the connection.
+- Both sides can exchange messages independently.
+- No repeated HTTP requests are needed for every message.
+
+
+3. HOW WEBSOCKETS WORK
+
+WebSockets initially use an HTTP handshake to establish a connection.
+
+Process:
+1. Client sends an HTTP request requesting a protocol upgrade.
+2. Request contains the Upgrade: websocket header.
+3. Server checks whether it supports WebSockets.
+4. Server responds with HTTP status 101 Switching Protocols.
+5. Connection switches from HTTP to WebSocket communication.
+6. Client and server exchange messages over the persistent connection.
+
+URL FORMATS:
+
+ws://  - Unencrypted WebSocket connection.
+wss:// - Encrypted WebSocket connection using TLS.
+
+Example:
+ws://127.0.0.1:8000/ws
+
+
+4. IMPORTANT CONCEPTS
+
+Persistent Connection:
+Connection remains open until either side closes it.
+
+Bidirectional Communication:
+Both client and server can send messages.
+
+Full-Duplex:
+Both sides can communicate simultaneously.
+
+Handshake:
+Initial HTTP process used to establish a WebSocket connection.
+
+WebSocket Endpoint:
+Server endpoint through which clients establish connections.
+
+Connection Manager:
+Component that tracks and manages active connections.
+
+Broadcasting:
+Sending a message to multiple connected clients.
+
+Disconnect Handling:
+Detecting and cleaning up disconnected clients.
+
+Reconnection:
+Client attempts to establish a connection again after failure.
+
+
+5. TYPES OF WEBSOCKET MESSAGES
+
+Text:
+Sends text data, commonly JSON.
+
+Binary:
+Sends binary data such as images or files.
+
+Control Frames:
+Protocol-level operations such as closing a connection and checking connection health.
+
+Example JSON message:
+
+{
+    "type": "notification",
+    "message": "New book added"
+}
+
+
+6. HTTP VS POLLING VS SSE VS WEBSOCKETS
+
+HTTP:
+- Request-response communication.
+- Client initiates requests.
+- Used for REST APIs and CRUD operations.
+
+Polling:
+- Client repeatedly sends requests.
+- Used to check whether updates are available.
+- Can generate unnecessary network traffic.
+
+SSE (Server-Sent Events):
+- Server continuously sends updates to the client.
+- Primarily one-directional communication.
+- Useful for live feeds and notifications.
+
+WebSockets:
+- Persistent connection.
+- Bidirectional communication.
+- Useful for chat, games and real-time applications.
+
+
+7. CONNECTION MANAGEMENT
+
+When multiple clients connect to a server, the backend needs to track their connections.
+
+Example:
+
+              FastAPI Server
+                    |
+             Connection Manager
+              /     |     \
+           User A User B User C
+
+Connection Manager Responsibilities:
+- Accept new connections.
+- Store active connections.
+- Remove disconnected clients.
+- Send messages to individual clients.
+- Broadcast messages to all connected clients.
+
+Without connection management, handling multiple clients becomes difficult.
+
+
+8. BROADCASTING
+
+Broadcasting means sending a message to multiple connected clients.
+
+Example:
+
+User A sends a message
+          |
+          v
+     FastAPI Server
+          |
+          v
+  Connection Manager
+       /    |    \
+      v     v     v
+   User B User C User D
+
+Applications:
+- Group chats.
+- Multiplayer games.
+- Live notifications.
+- Real-time dashboards.
+
+
+9. BACKEND CONSIDERATIONS
+
+Authentication:
+Verify the identity of a client connecting to the WebSocket endpoint.
+
+Authorization:
+Ensure the connected user can access the requested resource or channel.
+
+Concurrency:
+Handle multiple clients communicating simultaneously.
+
+Error Handling:
+Handle unexpected connection failures and invalid messages.
+
+Resource Management:
+Manage memory and server resources consumed by persistent connections.
+
+Scaling:
+Coordinate messages across multiple server instances.
+
+Security:
+Validate messages, enforce authorization and use encrypted connections.
+
+
+10. SCALING WEBSOCKETS
+
+Consider an application running on two server instances.
+
+             Load Balancer
+               /       \
+              v         v
+          Server 1   Server 2
+              |         |
+            User A    User B
+
+If User A sends a message to Server 1, Server 1 does not automatically know about User B's connection on Server 2.
+
+A shared messaging system such as Redis Pub/Sub can help distribute messages across server instances.
+
+This is a later-stage production concept.
+
+
+11. WHAT WE ARE BUILDING
+
+We will implement WebSockets in our existing FastAPI Library Management API.
+
+STAGE 1 - ECHO SERVER
+
+- Establish a WebSocket connection.
+- Receive a message from the client.
+- Send a response back to the client.
+- Handle client disconnection.
+
+Objective:
+Understand connection establishment and message exchange.
+
+STAGE 2 - CONNECTION MANAGER
+
+- Accept multiple connections.
+- Store active connections.
+- Remove disconnected clients.
+- Send messages to individual clients.
+
+Objective:
+Understand how the backend manages multiple simultaneous connections.
+
+STAGE 3 - BROADCASTING
+
+- Allow multiple clients to connect.
+- Receive a message from one client.
+- Broadcast that message to all connected clients.
+- Handle disconnections during communication.
+
+Objective:
+Understand real-time communication between multiple clients.
+
+STAGE 4 - LIBRARY NOTIFICATION SYSTEM
+
+Workflow:
+
+Admin adds a book
+        |
+        v
+   FastAPI API
+        |
+        v
+   MySQL Database
+        |
+        v
+ Book creation successful
+        |
+        v
+ WebSocket Connection Manager
+        |
+        v
+ Notify connected clients
+
+Example notification:
+
+New book added: Introduction to Algorithms
+
+The existing REST API will continue handling CRUD operations.
+WebSockets will provide the real-time notification mechanism.
+
+
+12. REFERENCES
+
+1. FastAPI WebSockets:
+https://fastapi.tiangolo.com/advanced/websockets/
+
+2. Starlette WebSockets:
+https://www.starlette.io/websockets/
+
+3. MDN WebSocket API:
+https://developer.mozilla.org/en-US/docs/Web/API/WebSocket
+
+4. MDN WebSocket Client Applications:
+https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API/Writing_WebSocket_client_applications
+
+
+END GOAL:
+
+Understand persistent connections, manage multiple clients, implement broadcasting, and integrate real-time notifications into an existing backend application.
